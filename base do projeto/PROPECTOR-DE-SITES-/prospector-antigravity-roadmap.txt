@@ -1,0 +1,333 @@
+PROSPECTOR DE SITES — VERSAO ANTIGRAVITY
+Roadmap / Documentacao de Reconstrucao do Sistema
+=========================================================
+
+CONTEXTO GERAL
+-----------------------------------------
+Este documento descreve a reconstrucao completa do plugin "Prospector de Sites"
+(originalmente feito para Claude Code / Claude Cowork, por Helio Arreche) na
+plataforma Google Antigravity. O objetivo do sistema e automatizar o ciclo:
+
+    PROSPECTAR -> REDESENHAR -> PUBLICAR -> OFERTAR -> ACOMPANHAR -> CONTRATAR
+
+O sistema original usava: comandos de plugin do Claude, Claude in Chrome
+(navegador), conectores nativos de Gmail/Google Drive, e hospedagem HostGator
+via cPanel. A senha de hospedagem nunca passa pelo chat — fica apenas em um
+arquivo de configuracao local no computador do usuario.
+
+Na versao Antigravity, os mesmos conceitos de negocio sao mantidos, mas a
+camada de execucao muda para os primitivos nativos da plataforma:
+
+    - Claude in Chrome            -> subagente nativo /browser
+    - Conectores Gmail/Drive      -> MCP Servers (Gmail, Google Sheets)
+    - Plugin marketplace          -> Project com Skills em .agents/skills/
+    - Comandos de plugin          -> Slash Commands (SKILL.md com
+                                      disable-model-invocation: true)
+    - Publicador local agendado   -> Task assincrona nativa do Antigravity 2.0
+    - Verificacao diaria manual   -> /schedule (tarefas agendadas nativas)
+    - CLAUDE.md                   -> agents.md (arquivo raiz do Project)
+
+ARQUITETURA DO PROJECT NO ANTIGRAVITY
+-----------------------------------------
+Estrutura de pastas sugerida na raiz do Project conectado:
+
+    /agents.md                      <- instrucoes permanentes do sistema
+    /.agents/skills/
+        prospeccao-maps/SKILL.md
+        redesign-premium/SKILL.md
+        deploy-hospedagem/SKILL.md
+        proposta-email/SKILL.md
+        dashboard-leads/SKILL.md
+        contrato-servico/SKILL.md
+        setup/SKILL.md              (slash command)
+        prospectar/SKILL.md         (slash command)
+        redesenhar/SKILL.md         (slash command)
+        editor/SKILL.md             (slash command)
+        publicar/SKILL.md           (slash command)
+        proposta/SKILL.md           (slash command)
+        respostas/SKILL.md          (slash command)
+        followup/SKILL.md           (slash command)
+        contrato/SKILL.md           (slash command)
+    /prospector-config.json         <- config local (nichos, assinatura, host)
+    /prospector.db                  <- SQLite, fonte da verdade dos leads
+    /dashboard.html                 <- painel visual (Kanban, funil, financeiro)
+    /dashboard-server.py            <- mini servidor local (sem dependencias)
+    /leads.md                       <- copia de trabalho local dos leads
+    /comparar.html                  <- comparador antes/depois (todos clientes)
+    /sites/[slug]/                  <- pagina, editor, capa e contrato de cada
+                                        cliente
+
+MCP SERVERS NECESSARIOS (registrados no agents.md)
+-----------------------------------------
+    - MCP Gmail          -> create_draft, search_threads (propostas, follow-up,
+                             respostas, contratos)
+    - MCP Google Sheets  -> criacao/atualizacao da planilha de leads
+    - (opcional) MCP de hospedagem/FTP/SSH, se o provedor oferecer API
+
+=========================================================
+PARTE 1 — AS 6 SKILLS ADAPTADAS
+=========================================================
+
+1. prospeccao-maps
+-----------------------------------------
+Objetivo: encontrar negocios bem avaliados (nota >= 4.7, avaliacoes >= 40) com
+site proprio ativo porem fraco, e e-mail publico obrigatorio.
+
+Mudancas para Antigravity:
+    - Usa subagente dedicado /browser para abrir o Google Maps e navegar,
+      isolando o consumo pesado de contexto (o subagente devolve so o
+      resumo relevante).
+    - Filtros mantidos: Filtro 1 (nota/avaliacoes), Filtro 2 (precisa ter
+      site proprio, nao pode ser diretorio de terceiros), Filtro 3 (2+
+      criterios de site ruim: layout datado, sem CTA, dominio gratuito,
+      nao responsivo, conteudo desorganizado, sem prova social).
+    - WhatsApp capturado sempre em formato internacional (55DDDnumero).
+    - Saida: MCP Google Sheets (planilha "Leads Prospector — [nicho] [cidade]")
+      + copia local em leads.md.
+    - Hook on-task-complete dispara a skill dashboard-leads automaticamente.
+
+2. redesign-premium
+-----------------------------------------
+Objetivo: gerar uma NOVA VERSAO da pagina do cliente (nao uma pagina nova),
+mantendo 100% dos fatos reais, fotos e logo originais.
+
+Mudancas para Antigravity:
+    - Subagente /browser coleta assets (img.currentSrc, rolagem completa
+      contra lazy-load) sem carregar HTML bruto no contexto principal.
+    - Agente principal (Gemini 3 Pro) escreve o HTML/CSS inline, arquivo
+      unico autocontido.
+    - Artifacts nativos do Antigravity (screenshots, diffs automaticos)
+      complementam o comparador antes/depois.
+    - Regras invioaveis mantidas: zero fato inventado, fotos/logo
+      obrigatorios, identidade preservada, responsividade total
+      (360 a 1440px), editor visual sempre gerado, comparador sempre
+      atualizado.
+    - Checklist final bloqueante antes de entregar (zero placeholder,
+      CTAs reais, WhatsApp em formato wa.me, meta tags preenchidas).
+
+3. deploy-hospedagem (generalizada, ex-deploy-hostgator)
+-----------------------------------------
+Objetivo: publicar as paginas geradas em qualquer hospedagem (nao mais
+restrito a HostGator).
+
+Mudancas para Antigravity:
+    - Metodo 1: task assincrona nativa do Antigravity 2.0 dispara o deploy
+      em background (substitui o antigo publicador agendado no
+      Windows/launchd).
+    - Metodo 2: FTP/SSH direto (curl/rsync/scp) tentado primeiro,
+      silenciosamente.
+    - Metodo 3: subagente /browser como ultimo recurso, para paineis sem
+      API (cPanel, hPanel etc.) — usuario faz login, agente nunca ve senha.
+    - Verificacao HTTPS obrigatoria e bloqueante antes de considerar a
+      publicacao concluida.
+    - Credenciais sempre lidas do prospector-config.json local, nunca
+      digitadas no chat.
+
+4. proposta-email
+-----------------------------------------
+Objetivo: escrever e-mail de apresentacao com rapport real, sem preco,
+sem parecer spam.
+
+Mudancas para Antigravity:
+    - Envio via tool create_draft do MCP Gmail (registrado no agents.md via
+      Antigravity SDK), no lugar do conector nativo do Claude.
+    - Checklist anti-spam bloqueante mantida integralmente: 1 link so
+      (pagina-capa), sem encurtador, link como ancora HTML limpa, dominio
+      apresentavel, sem palavras-gatilho, sem CAIXA ALTA/emoji no assunto,
+      corpo HTML minimalista, remetente = Gmail pessoal, envios 1 a 1.
+    - Verificacao diaria de respostas e follow-up apos 3+ dias podem ser
+      agendados via /schedule nativo, em vez de tarefa agendada do Cowork.
+
+5. dashboard-leads
+-----------------------------------------
+Objetivo: manter o SQLite (prospector.db) como fonte da verdade e o
+dashboard.html como painel visual (Kanban, funil, contratos, financeiro).
+
+Mudancas para Antigravity:
+    - Hooks nativos (on-prospectar-complete, on-redesenhar-complete,
+      on-publicar-complete, on-proposta-complete, on-respostas-complete,
+      on-followup-complete, on-contrato-complete) disparam a sincronizacao
+      automaticamente apos cada task, eliminando a necessidade de o
+      comando "lembrar" de atualizar o painel.
+    - Schema do banco inalterado (leads: slug, nome, nicho, cidade, nota,
+      avaliacoes, email, telefone, whatsapp, siteAntigo, motivo, status,
+      urlNova, dataProposta, valor, obs, contratoStatus, contratoEm,
+      manutencao, pago, docCliente, endCliente, atualizado).
+    - Status: novo -> redesenhado -> publicado -> proposta -> respondeu ->
+      fechado / descartado.
+
+6. contrato-servico
+-----------------------------------------
+Objetivo: gerar contrato de prestacao de servico (HTML + DOCX travado) para
+cliente fechado.
+
+Mudancas para Antigravity:
+    - Sem mudancas nos scripts Python (gerar-docx.py com python-docx,
+      protecao readOnly com regioes editaveis destacadas em amarelo) —
+      rodam igual dentro do ambiente de execucao do Antigravity.
+    - Envio do rascunho via MCP Gmail em vez do conector nativo do Claude.
+    - Fonte de dados inalterada: banco SQLite -> config (dados do
+      prestador) -> usuario (dados do contratante).
+    - Aviso de revisao juridica no rodape do template nunca pode ser
+      removido; nenhuma clausula financeira pode ser inventada.
+
+=========================================================
+PARTE 2 — OS 9 COMANDOS SLASH RECRIADOS
+=========================================================
+
+Todos os comandos seguem o padrao de Skill do Antigravity:
+frontmatter com "name", "description", "argument-hint" (quando aplicavel)
+e "disable-model-invocation: true" (para so rodar quando o usuario digitar
+o comando, nunca por iniciativa propria do agente). Local: 
+.agents/skills/[nome]/SKILL.md
+
+1. /setup
+    - Confirma pasta do Project conectada.
+    - Coleta assinatura, nichos, cidade padrao, leads por busca, modo de
+      envio.
+    - NUNCA coleta senha de hospedagem pelo chat — orienta preenchimento
+      local no prospector-config.json ou na aba Configuracoes do
+      dashboard.
+    - Registra MCP servers de Gmail e Sheets no agents.md.
+    - Salva prospector-config.json, testa hospedagem (skill
+      deploy-hospedagem), inicializa dashboard (skill dashboard-leads).
+    - Encerra explicando o ciclo completo de comandos.
+
+2. /prospectar
+    - Le config, determina nicho/cidade (argumentos ou perguntas),
+      exclui leads ja avaliados.
+    - Dispara subagente /browser no Google Maps, aplica filtros de
+      qualificacao (skill prospeccao-maps).
+    - Salva no MCP Sheets + leads.md local.
+    - Hook on-prospectar-complete sincroniza dashboard.
+    - Confirma "Dashboard atualizado: [N] leads" e sugere /redesenhar.
+
+3. /redesenhar
+    - Seleciona lote (minimo 5 clientes, argumentos ou os mais bem
+      ranqueados com status novo).
+    - Subagente /browser extrai conteudo/assets reais de cada site
+      original.
+    - Gera pagina + editor + atualiza comparar.html (checklist de 3
+      arquivos obrigatorio por cliente).
+    - Hook on-redesenhar-complete atualiza status para "redesenhado".
+    - Saida travada: comparar.html primeiro, depois pagina/editor de cada
+      cliente, resumo de 1 linha, confirmacao do dashboard, indicacao de
+      /publicar.
+
+4. /editor
+    - Identifica cliente (argumento ou lista sites/).
+    - Gera/regenera [slug]-editor.html com camada de edicao injetada.
+    - Explica uso: clique em texto edita, clique em imagem troca, botao
+      Exportar baixa HTML limpo.
+    - Se usuario devolver arquivo exportado, substitui a pagina original.
+
+5. /publicar
+    - Le config de hospedagem; sem dados, para e orienta preenchimento.
+    - Determina o que publicar (argumento ou status "redesenhado").
+    - Gera pagina-capa (proposta.html) de cada cliente.
+    - Publica na ordem: FTP/SSH direto -> task assincrona nativa ->
+      subagente /browser (ultimo recurso).
+    - Verificacao HTTPS bloqueante antes de considerar concluido.
+    - Hook on-publicar-complete atualiza status "publicado" + URL.
+    - Lista URLs e sugere /proposta.
+
+6. /proposta
+    - Le config e leads com status "publicado" sem proposta.
+    - Determina destinatarios (argumento ou todos elegiveis com e-mail).
+    - Escreve e-mail com dados reais (skill proposta-email), zero preco.
+    - Roda checklist anti-spam bloqueante antes de criar qualquer rascunho.
+    - Envia via MCP Gmail (create_draft ou envio direto conforme config).
+    - Hook on-proposta-complete atualiza status "proposta" + data.
+    - Lembra: /respostas verifica retorno, /followup cuida de quem nao
+      respondeu.
+
+7. /respostas
+    - Le leads com status "proposta".
+    - Busca no MCP Gmail (search_threads) por respostas de cada lead.
+    - Classifica: respondeu -> status "respondeu" + resumo; sem resposta
+      -> mantem "proposta".
+    - Hook on-respostas-complete sincroniza dashboard e planilha.
+    - Oferece registrar via /schedule uma verificacao diaria automatica.
+    - Regra: nunca marca "fechado" sozinho — so o usuario confirma.
+
+8. /followup
+    - Roda a logica de /respostas antes, para nao repetir follow-up de
+      quem ja respondeu.
+    - Seleciona elegiveis: status "proposta", 3+ dias uteis, sem
+      follow-up registrado.
+    - Escreve follow-up curto (max. 4 linhas), passa pela checklist
+      anti-spam.
+    - Cria rascunhos via MCP Gmail — 1 follow-up por lead, para sempre.
+    - Hook on-followup-complete registra "Follow-up enviado em [data]".
+
+9. /contrato
+    - Identifica cliente fechado (argumento ou lista status
+      fechado/respondeu).
+    - Le dados ja disponiveis (banco + config), pergunta so o que falta
+      (CPF/endereco, forma de pagamento, prazo, manutencao).
+    - Gera contrato HTML + DOCX travado (regioes editaveis em amarelo).
+    - Cria rascunho no MCP Gmail com DOCX anexado (ou instrui anexo
+      manual).
+    - Hook on-contrato-complete atualiza contratoStatus "enviado" + data.
+    - Ao confirmar assinatura/pagamento, atualiza contratoStatus
+      "assinado" / pago=1.
+    - Nunca remove aviso de revisao juridica; nunca inventa valores.
+
+=========================================================
+PARTE 3 — PONTOS DE ATENCAO NA RECONSTRUCAO
+=========================================================
+
+    1. Permissoes por comando precisam ser configuradas manualmente no
+       Project (allow / deny / review) — nao existe um config pronto
+       equivalente ao do plugin original.
+    2. Os conectores MCP (Gmail, Sheets, hospedagem) precisam ser
+       escritos/registrados manualmente via Antigravity SDK
+       (pip install google-antigravity), diferente de instalar um plugin
+       pronto de marketplace.
+    3. Scraping do Google Maps via /browser carrega o mesmo risco de
+       violacao de Termos de Servico do modelo original — considerar
+       volume baixo e uso pessoal/nichado.
+    4. Sem marketplace pronto, distribuir esta versao para outros
+       usuarios exige empacotar Skills, Hooks e MCP config manualmente
+       como um "plugin bundle" (plugin.json + mcp_config.json +
+       hooks.json + skills/agents/rules).
+    5. Nao ha rate-limiting explicito para volume diario de e-mails —
+       manter o padrao humano (poucos envios por dia, 1 a 1) mesmo em
+       escala.
+    6. O contrato gerado (DOCX travado) e juridicamente fragil — para
+       clientes reais, considerar assinatura eletronica formal
+       (gov.br, Autentique) como camada adicional.
+
+=========================================================
+PARTE 4 — ORDEM DE IMPLEMENTACAO SUGERIDA
+=========================================================
+
+    Fase 1 — Fundacao
+        - Criar o Project no Antigravity e conectar a pasta de trabalho.
+        - Escrever agents.md com a visao geral do sistema e o ciclo de
+          comandos.
+        - Registrar os MCP servers (Gmail, Sheets) via Antigravity SDK.
+
+    Fase 2 — Skills de dados
+        - Implementar dashboard-leads (schema SQLite + template HTML).
+        - Implementar o comando /setup.
+
+    Fase 3 — Prospeccao
+        - Implementar a skill prospeccao-maps e o comando /prospectar.
+        - Testar o subagente /browser isoladamente antes de integrar.
+
+    Fase 4 — Redesign e publicacao
+        - Implementar redesign-premium + /redesenhar + /editor.
+        - Implementar deploy-hospedagem + /publicar.
+
+    Fase 5 — Comercial
+        - Implementar proposta-email + /proposta + /respostas +
+          /followup.
+        - Configurar /schedule para verificacao diaria automatica.
+
+    Fase 6 — Fechamento
+        - Implementar contrato-servico + /contrato.
+        - Testar o ciclo completo ponta a ponta com 1 lead real antes de
+          escalar o volume.
+
+FIM DO DOCUMENTO
