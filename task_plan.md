@@ -24,11 +24,12 @@ Reconstrução completa do plugin **Prospector de Sites** para o ecossistema Goo
 - [x] Criar gerador de contratos DOCX em [tools/generate_docx.py](file:///c:/Users/caval/OneDrive/Desktop/Nova%20pasta%20%282%29/tools/generate_docx.py).
 - [x] Elaborar POPs na Camada 1 (`architecture/pop-prospeccao.md`, `pop-redesign-deploy.md`, `pop-comercial-contrato.md`).
 
-### ⚙️ Fase 3: Módulo de Prospecção (Google Maps) (PRÓXIMA ETAPA)
-- [ ] Testar subagente `/browser` para navegação e qualificação no Google Maps.
+### ⚙️ Fase 3: Módulo de Prospecção Híbrida (Apify + Google Maps) (PRÓXIMA ETAPA)
+- [ ] Instalar e configurar o MCP da Apify no Antigravity.
+- [ ] Usar o MCP da Apify para extração massiva e estruturada (Google Maps Scraper).
 - [ ] Integrar filtros de nota (>= 4.7), avaliações (>= 40), site próprio e e-mail público.
-- [ ] Validar Hook de sincronização automática com o `prospector.db` e Google Sheets.
-- [ ] Testar o comando `/prospectar`.
+- [ ] Salvar os leads no SQLite (`prospector.db`) e sincronizar com Google Sheets.
+- [ ] Atualizar o comando `/prospectar` para usar o MCP da Apify.
 
 ### 🎨 Fase 4: Módulo de Redesign & Deploy
 - [ ] Coleta de assets reais e copywriting PAS para o redesign.
