@@ -25,11 +25,11 @@ Reconstrução completa do plugin **Prospector de Sites** para o ecossistema Goo
 - [x] Elaborar POPs na Camada 1 (`architecture/pop-prospeccao.md`, `pop-redesign-deploy.md`, `pop-comercial-contrato.md`).
 
 ### ⚙️ Fase 3: Módulo de Prospecção Híbrida (Apify + Google Maps) (PRÓXIMA ETAPA)
-- [ ] Instalar e configurar o MCP da Apify no Antigravity.
-- [ ] Usar o MCP da Apify para extração massiva e estruturada (Google Maps Scraper).
-- [ ] Integrar filtros de nota (>= 4.7), avaliações (>= 40), site próprio e e-mail público.
-- [ ] Salvar os leads no SQLite (`prospector.db`) e sincronizar com Google Sheets.
-- [ ] Atualizar o comando `/prospectar` para usar o MCP da Apify.
+- [x] Instalar e configurar o MCP da Apify no Antigravity.
+- [x] Usar o MCP da Apify para extração massiva e estruturada (Google Maps Scraper).
+- [x] Integrar filtros de nota (>= 4.7), avaliações (>= 40), site próprio e e-mail público.
+- [x] Salvar os leads no SQLite (`prospector.db`) e sincronizar com Google Sheets.
+- [x] Atualizar o comando `/prospectar` para usar o MCP da Apify.
 
 ### 🎨 Fase 4: Módulo de Redesign & Deploy
 - [ ] Coleta de assets reais e copywriting PAS para o redesign.
