@@ -68,7 +68,7 @@ def run_prospeccao(termo_busca, max_leads=20):
     try:
         print("[*] Aguardando a Apify processar... (Isso pode levar alguns minutos)")
         run = client.actor(ACTOR_ID).call(run_input=run_input)
-        dataset_id = run["defaultDatasetId"]
+        dataset_id = run.default_dataset_id
         
         items = list(client.dataset(dataset_id).iterate_items())
         print(f"[+] Extração concluída. {len(items)} locais encontrados brutos.")
