@@ -1,29 +1,34 @@
-# gemini.md — Constituição do Projeto Prospector de Sites (Antigravity)
+# gemini.md — Constituição do Projeto Prospector de Sites (Antigravity 2.0)
 
 ## 1. Visão Geral do Sistema
-O **Prospector de Sites** é um ecossistema autônomo e determinístico para a plataforma Google Antigravity. Seu objetivo é automatizar o funil B2B comercial para agências e freelancers de desenvolvimento web:
-`PROSPECTAR -> REDESENHAR -> PUBLICAR -> OFERTAR -> ACOMPANHAR -> CONTRATAR`
+O **Prospector de Sites** é um ecossistema autônomo e determinístico para a plataforma Google Antigravity 2.0. Seu objetivo é automatizar o funil B2B comercial para agências e freelancers de desenvolvimento web:
+`PROSPECTAR -> REDESENHAR (WORKFLOW ORQUESTRADO) -> PUBLICAR -> OFERTAR -> ACOMPANHAR -> CONTRATAR`
 
 ## 2. Invariantes Arquiteturais
-1. **Ambiente Antigravity 2.0**:
-   - Scraping/Navegação pesada -> Subagente dedicado `/browser` (isolamento de janela de contexto).
-   - Integrações de E-mail/Planilha -> MCP Servers (`Gmail`, `Google Sheets`).
-   - Comandos Slash (`.agents/skills/[comando]/SKILL.md`) com `disable-model-invocation: true`.
-   - Automação diária e cronograma -> `/schedule` nativo do Antigravity.
-   - Instruções Globais -> `agents.md` na raiz do projeto.
+1. **Ambiente Antigravity 2.0 Multi-MCP**:
+   - Extração do Google Maps -> `Apify MCP` (Google Maps Scraper).
+   - Validação de E-mails -> `Email Verification MCP`.
+   - Avaliação Qualitativa Visual -> Subagente `/browser` rebaixado.
+   - Extração de Copy/Conteúdo -> `Firecrawl MCP` (Markdown limpo).
+   - Coleta de Assets Visuais -> `Playwright MCP` / Subagente `/browser`.
+   - Auditoria de Qualidade -> `Lighthouse MCP`.
+   - Deploy -> FTP direto / `Vercel MCP`.
+   - Propostas e E-mails -> `Gmail MCP`.
+   - Planilhas e CRM -> `Google Sheets MCP`.
+   - Comandos Slash & Workflows (`.agents/workflows/studio-redesign.md` e `.agents/skills/[comando]/SKILL.md`).
 
 2. **Segurança de Credenciais**:
-   - A senha do cPanel/HostGator/FTP **jamais** é solicitada ou trafegada no chat do agente.
+   - A senha do cPanel/HostGator/FTP e chaves MCP **jamais** são solicitadas ou trafegadas no chat do agente.
    - Credenciais residem exclusivamente no arquivo de configuração local `prospector-config.json`.
 
 3. **Checklist Anti-Spam (E-mail)**:
    - Apenas 1 link por proposta (apontando exclusivamente para a página-capa `proposta.html`).
-   - Sem encurtadores de link ou palavras-gatilho promocionais (ex: "grátis", "promoção", "desconto").
-   - Envio unitário (1 a 1) mantendo padrão humano de disparo.
+   - Sem encurtadores de link ou palavras-gatilho promocionais.
+   - Envio unitário (1 a 1) via Gmail MCP.
 
-4. **Fidelidade do Redesign**:
+4. **Fidelidade do Redesign (Workflow Orquestrado)**:
    - Zero fatos ou depoimentos inventados.
-   - Uso obrigatório da marca e fotos originais extraídas do site do cliente via subagente.
+   - Uso obrigatório da marca e fotos originais extraídas via Firecrawl e Playwright MCPs.
 
 ---
 
@@ -38,7 +43,7 @@ O **Prospector de Sites** é um ecossistema autônomo e determinístico para a p
 | `cidade` | TEXT | Cidade do estabelecimento |
 | `nota` | REAL | Nota no Google Maps (>= 4.7) |
 | `avaliacoes` | INTEGER | Número de avaliações (>= 40) |
-| `email` | TEXT | E-mail público verificado |
+| `email` | TEXT | E-mail público verificado (Email Verification MCP) |
 | `telefone` | TEXT | Telefone formatado |
 | `whatsapp` | TEXT | WhatsApp internacional (`55DDDnumero`) |
 | `siteAntigo` | TEXT | URL do site original |
@@ -73,6 +78,11 @@ O **Prospector de Sites** é um ecossistema autônomo e determinístico para a p
     "leadsPorBusca": 10,
     "modoEnvio": "rascunho"
   },
+  "mcps": {
+    "apify_token": "",
+    "vercel_token": "",
+    "firecrawl_api_key": ""
+  },
   "host": {
     "tipo": "ftp",
     "servidor": "ftp.seudominio.com.br",
@@ -87,5 +97,5 @@ O **Prospector de Sites** é um ecossistema autônomo e determinístico para a p
 ---
 
 ## 4. Log de Manutenção e Regras de Evolução
-- **Qualquer alteração na estrutura do SQLite** deve ser documentada neste arquivo.
+- **Qualquer alteração na estrutura do SQLite ou MCPs** deve ser documentada neste arquivo.
 - **Antes de qualquer codificação em `tools/`**, a conformidade com este documento é obrigatória.
